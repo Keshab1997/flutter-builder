@@ -262,6 +262,9 @@ on:
       IMGBB_API_KEY:
         description: "Optional ImgBB key; embedded in APK/AAB and extractable."
         required: false
+      AI_HUB_GIT_READ_TOKEN:
+        description: Fine-grained read-only token for private Git-based Dart dependencies
+        required: false
 
 jobs:
   publish:
@@ -324,3 +327,4 @@ jobs:
       GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
       GOOGLE_SERVICES_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICES_PLIST_BASE64 }}
       IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+      AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}

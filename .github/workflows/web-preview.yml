@@ -86,6 +86,9 @@ on:
       APP_PRIVATE_KEY:
         description: Private key of the GitHub App named by app-id, used for the About link
         required: false
+      AI_HUB_GIT_READ_TOKEN:
+        description: Fine-grained read-only token for private Git-based Dart dependencies
+        required: false
     outputs:
       preview-url:
         description: Browser URL of the deployed preview
@@ -125,7 +128,22 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: flutter pub get
+        env:
+          AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AI_HUB_GIT_READ_TOKEN:-}" ]; then
+            flutter pub get
+            exit 0
+          fi
+          credentials_file="$RUNNER_TEMP/ai-hub-git-credentials"
+          umask 077
+          printf 'https://x-access-token:%s@github.com\n' "$AI_HUB_GIT_READ_TOKEN" > "$credentials_file"
+          trap 'rm -f "$credentials_file"' EXIT
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=credential.helper \
+            GIT_CONFIG_VALUE_0="store --file=$credentials_file" \
+            flutter pub get
 
       - name: Compute preview path and URL
         id: paths

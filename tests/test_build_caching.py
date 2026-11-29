@@ -91,7 +91,12 @@ class OnePubGetPerRunTests(unittest.TestCase):
         self.text = BUILD.read_text(encoding="utf-8")
 
     def test_each_job_resolves_dependencies_once(self) -> None:
-        self.assertEqual(self.text.count("run: flutter pub get"), 2)
+        self.assertEqual(self.text.count("- name: Install dependencies"), 2)
+        for block in re.findall(
+            r"(?ms)^      - name: Install dependencies\n(.*?)(?=^      - name: |\Z)",
+            self.text,
+        ):
+            self.assertIn("flutter pub get", block)
         self.assertEqual(self.text.count("flutter analyze --no-pub --fatal-infos"), 2)
         self.assertEqual(self.text.count("args=(--no-pub)"), 2)
         self.assertIn('flutter test --coverage "${args[@]}"', self.text)

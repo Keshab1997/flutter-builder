@@ -139,6 +139,24 @@ class WorkflowHardeningTests(unittest.TestCase):
         self.assertIn('--viewports "$VIEWPORTS"', wf)
         self.assertIn('--branch "$SCREENSHOTS_BRANCH"', wf)
 
+    def test_private_git_token_is_optional_and_scoped_to_pub_get(self) -> None:
+        for name in (
+            "flutter-build.yml",
+            "flutter-widget-tests.yml",
+            "ui-screenshots.yml",
+            "web-preview.yml",
+        ):
+            with self.subTest(workflow=name):
+                text = (WORKFLOWS / name).read_text(encoding="utf-8")
+                self.assertIn("AI_HUB_GIT_READ_TOKEN:", text)
+                self.assertIn('GIT_CONFIG_VALUE_0="store --file=$credentials_file"', text)
+                self.assertIn('trap \'rm -f "$credentials_file"\' EXIT', text)
+                self.assertIn("flutter pub get", text)
+        build = (WORKFLOWS / "flutter-build.yml").read_text(encoding="utf-8")
+        self.assertEqual(build.count("AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}"), 2)
+        wrapper = (WORKFLOWS / "publish-release.yml").read_text(encoding="utf-8")
+        self.assertIn("AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}", wrapper)
+
     def test_installer_tests_workflow_runs_all_offline_gates(self) -> None:
         wf = (WORKFLOWS / "installer-tests.yml").read_text(encoding="utf-8")
         for expected in (

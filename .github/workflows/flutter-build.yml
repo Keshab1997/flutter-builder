@@ -383,6 +383,9 @@ on:
           for apps that bundle that file; the key is embedded in the APK/AAB
           and can be extracted.
         required: false
+      AI_HUB_GIT_READ_TOKEN:
+        description: Fine-grained read-only token for private Git-based Dart dependencies
+        required: false
 
 jobs:
   validate-and-build:
@@ -567,7 +570,22 @@ jobs:
           echo "::endgroup::"
 
       - name: Install dependencies
-        run: flutter pub get
+        env:
+          AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AI_HUB_GIT_READ_TOKEN:-}" ]; then
+            flutter pub get
+            exit 0
+          fi
+          credentials_file="$RUNNER_TEMP/ai-hub-git-credentials"
+          umask 077
+          printf 'https://x-access-token:%s@github.com\n' "$AI_HUB_GIT_READ_TOKEN" > "$credentials_file"
+          trap 'rm -f "$credentials_file"' EXIT
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=credential.helper \
+            GIT_CONFIG_VALUE_0="store --file=$credentials_file" \
+            flutter pub get
 
       # Codegen is the most expensive cacheable step in a build_runner
       # project (30 s - 3 min per run). The key covers pubspec.lock plus every
@@ -1916,7 +1934,22 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        env:
+          AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AI_HUB_GIT_READ_TOKEN:-}" ]; then
+            flutter pub get
+            exit 0
+          fi
+          credentials_file="$RUNNER_TEMP/ai-hub-git-credentials"
+          umask 077
+          printf 'https://x-access-token:%s@github.com\n' "$AI_HUB_GIT_READ_TOKEN" > "$credentials_file"
+          trap 'rm -f "$credentials_file"' EXIT
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=credential.helper \
+            GIT_CONFIG_VALUE_0="store --file=$credentials_file" \
+            flutter pub get
 
       - name: Check Dart formatting
         if: inputs.run-format-check

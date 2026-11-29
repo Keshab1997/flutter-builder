@@ -147,7 +147,8 @@ class WorkflowWiringTests(unittest.TestCase):
 
     def test_web_build_reuses_the_dependency_resolve(self) -> None:
         self.assertIn("cache: true", self.text)
-        self.assertIn("run: flutter pub get", self.text)
+        self.assertIn("- name: Install dependencies", self.text)
+        self.assertIn("flutter pub get", self.text)
         self.assertIn("flutter build web --release --no-pub", self.text)
 
     def test_branch_push_updates_the_open_pr_preview_comment(self) -> None:

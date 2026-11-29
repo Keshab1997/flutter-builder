@@ -30,3 +30,5 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       # Optional for apps using ImgBB; extractable from the built APK/AAB.
       IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+      # Optional read-only access for private Git-based Dart dependencies.
+      AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}

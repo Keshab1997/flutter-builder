@@ -101,6 +101,8 @@ python3 scripts/preview_timing.py --repo OWNER/REPO --limit 20
 
 ## Releases & security / Release ও নিরাপত্তা
 
+For a private Git-based Dart dependency, create a fine-grained PAT with **Contents: Read-only** on only the dependency repository. Store it in the app repository as the Actions secret `AI_HUB_GIT_READ_TOKEN`, then pass that secret to the reusable workflow. The runner uses it only during `flutter pub get` and removes the temporary credential file when the step ends. Do not put this PAT in `dart-defines` or the app binary.
+
 Signed builds and Play uploads need repository secrets. Keep keystores, tokens and private keys out of git; see [secret setup](docs/AGENT_SECRETS_SETUP.md). A release workflow can publish a tag/release, so run it deliberately.<br>
 Signed build ও Play upload-এর জন্য repository secret লাগে। Keystore, token বা private key git-এ রাখবেন না; [secret setup](docs/AGENT_SECRETS_SETUP.md) দেখুন। Release workflow tag/release প্রকাশ করতে পারে—সতর্কভাবে চালান।
 
