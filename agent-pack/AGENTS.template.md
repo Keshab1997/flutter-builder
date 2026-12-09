@@ -3,7 +3,7 @@
 Playbook for AI agents working in this repository. Read it once at the start of
 a session: everything here exists to keep the work moving without burning CI.
 
-<!-- flutter-builder:agent-pack:start v1.19.1 -->
+<!-- flutter-builder:agent-pack:start v1.19.2 -->
 ## Captain task or independent work?
 
 **Current playbook:** the captain assigns tasks directly in chat — there are no

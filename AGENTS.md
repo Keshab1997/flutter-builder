@@ -27,7 +27,7 @@ This file is not it.
 ## Independent work: the staging loop
 
 This repo ships reusable GitHub Actions workflows and an agent pack. Projects
-consume them **by tag** (`@v1.19.1`), so **`main` is staging**, not a release.
+consume them **by tag** (`@v1.19.2`), so **`main` is staging**, not a release.
 The Captain owns integration for Captain assignments.
 
 ```bash
@@ -133,7 +133,7 @@ python3 scripts/sync-agent-pack.py --check    # exit 1 when out of sync (CI-safe
 
 | | |
 |---|---|
-| Consumers pin | `uses: Keshab1997/flutter-builder/.github/workflows/flutter-build.yml@v1.19.1` and `install.sh --ref v1.19.1` |
+| Consumers pin | `uses: Keshab1997/flutter-builder/.github/workflows/flutter-build.yml@v1.19.2` and `install.sh --ref v1.19.2` |
 | `main` | staging — Captain integration or expressly authorized independent pushes |
 | A tag | publishes a new version and starts consumer pin-bump PRs |
 
@@ -220,7 +220,7 @@ Claude ইত্যাদি সবই এটা খোঁজে)।
 - **কাজ সরাসরি chat-এ আসে** — brief/`arena/*` নেই; সব কাজ `fast.py push` দিয়ে
   সরাসরি `main`-এ যায়। **CI ম্যানুয়াল** — push করে অপেক্ষা নয়, worker DONE
   দিলে ক্যাপ্টান CI চালায়।
-- **tag = release** — `main`-এ push নিরাপদ (consumer-রা `@v1.19.1` pin করে),
+- **tag = release** — `main`-এ push নিরাপদ (consumer-রা `@v1.19.2` pin করে),
   কিন্তু নতুন tag দিলে connected project-এ bump pull request যায়
   (`bump-consumers.yml`)। PR merge না হওয়া পর্যন্ত আগের pin বদলাবে না; tag
   আপনার সিদ্ধান্ত।
