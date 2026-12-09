@@ -236,13 +236,20 @@ class InstallerTests(unittest.TestCase):
         lane_end = agents.index("## Rule #1")
         self.assertLess(agents.index(HED), lane_intro)
         self.assertLess(lane_intro, lane_end)
-        self.assertLess(lane_end, agents.index("python3 tool/agent_loop.py -m"))
+        # the Rule #1 one-command example comes after the captain section
+        self.assertLess(lane_end, agents.index("# preflight + secret guard + commit + push"))
         captain = agents[lane_intro:lane_end]
-        for rule in ("**app repo** in Arena Agent Mode", "`BRIEF.md` and `task.json`",
-                     "`arena/*` branch", "Do not push `main`", "`@Keshab1997`",
-                     "`MENTION PENDING`"):
+        for rule in ("Current playbook", "WORKER_PROMPT.md", "fast.py push",
+                     "Never dispatch CI", "captain dispatches CI after your DONE",
+                     "`BLOCKED`"):
             with self.subTest(rule=rule):
                 self.assertIn(rule, captain)
+        # the retired brief / arena / mention flow must be gone
+        for gone in ("Arena Agent Mode", "Captain Fast Lane", "captain/FASTLANE.md",
+                     "Do not push `main`", "MENTION PENDING",
+                     "approved tracking issue"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, captain)
 
     def test_installed_playbook_lists_companion_flutter_kits(self) -> None:
         self.flutter_app()

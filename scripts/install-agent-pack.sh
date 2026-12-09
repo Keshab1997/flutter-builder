@@ -1891,34 +1891,31 @@ a session: everything here exists to keep the work moving without burning CI.
 <!-- flutter-builder:agent-pack:start v1.19.1 -->
 ## Captain task or independent work?
 
-**Captain A/B/C assignment:** attach this **app repo** in Arena Agent Mode,
-not `flutter-builder`. Read the pinned GitHub `BRIEF.md` and `task.json` from
-this app repo, then follow [Captain Fast Lane](https://github.com/Keshab1997/agent-bootstrap/blob/main/captain/FASTLANE.md).
-If the correct repo is not attached, report `BLOCKED` before editing; don't
-use a separate clone or new pairing.
+**Current playbook:** the captain assigns tasks directly in chat — there are no
+`BRIEF.md` / `task.json` files and no `arena/*` branch flow. The authoritative
+prompts live in `Keshab1997/agent-bootstrap`: root `CAPTAIN_PROMPT.md`
+(captain) and `WORKER_PROMPT.md` (workers).
 
-- Use the installed `tool/preflight.py` and the exact gate in `task.json`.
-  For Dart, use the assigned SDK pin, lockfile and targeted test. Keep the
-  app's existing `flutter-builder` pin; don't install or upgrade the pack
-  just to follow a brief.
-- Stay on the actual `arena/*` branch. Use Fast Lane to check and publish
-  the checkpoint. Do not push `main`, run `tool/agent_loop.py`, dispatch CI
-  (including via `tool/see_screen.py`), or open, merge or close a PR.
-- After verifying the remote checkpoint, mention `@Keshab1997` in the
-  approved tracking issue. If commenting is unavailable, report
-  `MENTION PENDING` and the verified checkpoint in Arena.
-
-The direct-to-`main` and one-command push examples below are only for
-**independent work explicitly authorized to push to `main`**.
+- Edit only the files listed in your task; run `python3 tool/preflight.py`
+  before every push.
+- Push straight to `main` with
+  `python3 /home/user/agent-bootstrap/fast.py push <repo> -m "…" -- <files>`
+  (preflight + secret guard + stage-only-your-files + rebase-through-races).
+- **Never dispatch CI, open PRs, create branches/tags, or touch secrets,
+  workflows, or repo settings** — the captain dispatches CI after your DONE
+  report. `tool/see_screen.py` and `tool/ci_watch.py` dispatch or watch CI:
+  captain-side only.
+- Report DONE with the pushed sha and the exact check you ran; report
+  `BLOCKED` with the failing command otherwise.
 
 ## Rule #1 — CI is one dispatch per batch; preflight is your check
 
 This repository's CI is **manual** — a push never queues it (a push can still
-start configured previews or checks). Since 2026-11-20 Keshab approves agents
-dispatching it themselves once a batch is ready:
-`python3 /home/user/agent-bootstrap/captain/ci_dispatch.py <owner>/<repo> --watch 900`
-(button fallback: Actions → *Flutter CI* → Run workflow). Captain **workers**
-never dispatch — they checkpoint their `arena/*` branch and report. So:
+start configured previews or checks). **Only the captain dispatches CI**, via
+`python3 /home/user/agent-bootstrap/ci_dispatch.py <owner>/<repo> --watch`
+(no `captain/` subdirectory exists), after workers report DONE. Workers never
+dispatch and never maintain `arena/*` branches — they push `main` and report.
+So:
 
 > **Name things as the project actually has them.** The workflow names in this
 > file are the pack's defaults; a project may hand-roll its gates instead of
@@ -1926,10 +1923,11 @@ never dispatch — they checkpoint their `arena/*` branch and report. So:
 > real names — dispatching a workflow that does not exist wastes the human's
 > turn, and assuming one covers your change is how a batch ships unchecked.
 
-- For explicitly authorized independent work, push directly to `main`. A
-  Captain worker only checkpoints its `arena/*` branch as above.
-- Do **not** wait for CI mid-batch. Keep working; dispatch once, when the
-  batch is ready (command above), and say *"batch ready"* in the report.
+- Push directly to `main` with
+  `python3 /home/user/agent-bootstrap/fast.py push <repo> -m "…" -- <files>`
+  (every task pushes `main`; there is no branch checkpointing).
+- Do **not** wait for CI mid-batch. Keep working; report DONE with your shas
+  when the batch is ready — the captain dispatches CI once per batch.
 - `tool/preflight.py` is your only automatic check. Run it before every push —
   it is seconds, not minutes, and catches the mistakes that would otherwise
   surface in the next manual CI run.
@@ -1946,7 +1944,7 @@ never dispatch — they checkpoint their `arena/*` branch and report. So:
 
 ```bash
 python3 tool/preflight.py     # before every push: dead code / unused params / unused imports
-python3 tool/agent_loop.py -m "fix(scope): what changed"   # independent work explicitly authorized for main only
+python3 /home/user/agent-bootstrap/fast.py push <repo> -m "fix(scope): what changed" -- <files>   # preflight + secret guard + commit + push
 ```
 
 ### What a check costs
@@ -1957,7 +1955,7 @@ python3 tool/agent_loop.py -m "fix(scope): what changed"   # independent work ex
 | `flutter test test/<file>_test.dart` (via flutter-bootstrap) | 40 s once per session, then seconds | the Dart change that file covers |
 | `flutter analyze` or the full `flutter test` | ~20 s / 1–3 min | shared surfaces, risky diffs, or when the human asks |
 | `python3 tool/local_screenshots.py --shot <name>` | one `flutter test` run, ~1 s per screen, no CI | every widget change you want to see |
-| `python3 tool/see_screen.py` | one CI run | before and after a UI change |
+| `python3 tool/see_screen.py` | one CI run | **captain only** — workers never dispatch CI; use `local_screenshots.py` |
 | The human's CI run | the human's attention + a runner | once per finished batch — never per edit |
 
 Pick the cheapest check that actually covers the change. Building the whole app
@@ -2000,44 +1998,45 @@ change:
 
 1. **Edit** the smallest diff that does one thing.
 2. **`python3 tool/preflight.py`** — 1 second, no SDK. Fix what it reports.
-3. **Commit and push to `main`.** `python3 tool/agent_loop.py -m "…"` does
-   preflight, the secret guard, the commit and the push in one call. Repeat for
-   each small change; every commit goes straight to `main`.
+3. **Commit and push to `main`.** `python3 /home/user/agent-bootstrap/fast.py push <repo> -m "…" -- <files>`
+   does preflight, the secret guard, the commit and the push in one call
+   (staging only the files you list). Repeat for each small change; every
+   commit goes straight to `main`.
 4. **Do not wait for CI mid-batch.** Keep working.
-5. **When the batch is ready, say *"batch ready"* and dispatch CI once** —
-   `python3 /home/user/agent-bootstrap/captain/ci_dispatch.py <owner>/<repo> --watch 900`,
-   or the button: Actions → *Flutter CI* → Run workflow. If a run is already
-   in flight, `python3 tool/ci_watch.py` prints the conclusion of every
-   workflow plus the interesting lines of the failed ones.
+5. **When the batch is ready, report DONE with the shas** — the captain
+   dispatches CI once per batch (`python3 /home/user/agent-bootstrap/ci_dispatch.py`);
+   workers never dispatch. `python3 tool/ci_watch.py` (pack tool) prints the
+   conclusion of every workflow plus the interesting lines of failed ones —
+   captain-side reading.
 
 Rules of thumb: a CI run per push wastes the most time; push freely, run CI once
 per batch. When a red run does arrive, read the log before editing — guessing at
 a red build doubles the rounds.
 
-### The same independent loop as one command
+### The one-command push
 
-Never use this shortcut on a Captain assignment. `tool/agent_loop.py` performs
-preflight, the secret guard, the commit and the push in a single call:
+Worker tasks go through `fast.py push` so the remote race-retry and
+file-scoped staging always apply:
 
 ```bash
-python3 tool/agent_loop.py -m "fix(profile): guard a null avatar"
-python3 tool/agent_loop.py -m "fix(profile): drop the unused import" --amend
-python3 tool/agent_loop.py -m "chore: wip" --no-push     # commit without pushing
-python3 tool/agent_loop.py -m "…" --watch                # wait, only if a run is in flight
+python3 /home/user/agent-bootstrap/fast.py push <repo> -m "fix(profile): guard a null avatar" -- lib/profile.dart
+python3 /home/user/agent-bootstrap/fast.py push <repo> -m "chore: wip" -- lib/a.dart lib/b.dart   # stage only these files
 ```
+
+`tool/agent_loop.py` (pack) is the older equivalent for purely local commits;
+prefer `fast.py push` for anything heading to the remote.
 
 It refuses, before touching the repository, when
 
 - a staged file looks like a credential (`.env`, `*.jks`, `*.keystore`, `*.pem`,
   `key.properties`, `google-services.json`, `secrets/**`, …) — a refusal costs
   one edit, a leaked keystore costs a rotation;
-- `preflight.py` reports anything — use `--no-preflight` only when the findings
-  are deliberate.
+- `preflight.py` reports anything — fix the findings; only truly deliberate
+  ones may be overridden (say so in the report).
 
-It commits on the current branch (normally `main`) and pushes there; no branch,
-no pull request. Exit codes: `0` committed/pushed, `1` the push failed,
-`2` refused before changing anything. An `--amend` push uses
-`--force-with-lease`, never a bare `--force`.
+It commits on the current branch (`main`) and pushes there; no branch, no
+pull request. On a real conflict it aborts cleanly (rebase abort) — never
+force-push; report `BLOCKED` instead.
 
 ## Seeing a screen — look, do not guess
 
@@ -2063,10 +2062,9 @@ python3 tool/local_screenshots.py                      # all of them
 * A shot that renders as a red error page is telling you the truth: a missing
   mock, a missing font, a missing `setUp`. Fix the shot, not the screenshot tool.
 
-For independent work with the human's CI approval, `tool/see_screen.py` can
-photograph the pushed web build instead of a local test. It dispatches CI,
-waits for the run, downloads the images and prints their paths. Then open
-those images to verify the screen:
+`tool/see_screen.py` photographs the pushed web build — but it **dispatches
+CI**, so it is captain-side only. Workers verify screens with
+`tool/local_screenshots.py` (above, no CI). Captains use:
 
 ```bash
 python3 tool/see_screen.py --route /settings           # one screen
@@ -2113,7 +2111,7 @@ python3 tool/see_screen.py --route /settings --wait-ms 12000   # slow first fram
 | You ask the human to run CI | CI once, for the whole batch |
 | `flutter analyze` / `flutter test` (via flutter-bootstrap) | nothing on GitHub — 40 s to install once per session, then seconds to minutes |
 | `local_screenshots.py` | nothing on GitHub — local `flutter test` only |
-| `see_screen.py` | the UI-screenshots workflow, once per call |
+| `see_screen.py` | the UI-screenshots workflow, once per call — **captain only** |
 | a workflow with a `paths:` filter that your change misses | **nothing** — see below |
 
 A project's Dart job is often path-filtered (e.g. `paths: lib/features/x/**`)
@@ -2259,10 +2257,12 @@ and add them under `dependencies:` in `pubspec.yaml` (`git: url: https://github.
   (~১ সেকেন্ড); Dart বদলালে সংশ্লিষ্ট একটা test ফাইল
   (`flutter test test/<name>_test.dart`) — পুরো `analyze` + `test` শুধু shared
   কিছু বদলালে বা আপনি বললে। প্রতিটা ছোট edit-এর পিছনে পুরো suite চালানো লাগে না।
-- **Captain brief হলে** app repo Arena-তে attach করে শুধু `arena/*` branch-এ
-  checkpoint দিন। আলাদা অনুমোদিত কাজেই সরাসরি `main`-এ push।
-- **CI চালানোর বোতাম আপনারই** — একটা batch শেষ হলে একবার চালালেই যথেষ্ট।
-- **UI বদলালে ছবি দেখে যাচাই** — আগে `python3 tool/local_screenshots.py --shot <নাম>` (ফ্রি, সেকেন্ডে), দরকার হলে `python3 tool/see_screen.py`।
+- **কাজ সরাসরি chat-এ আসে** — `arena/*` checkpoint নেই; কর্তব্যমূলক ফাইলগুলো
+  `fast.py push` দিয়ে সরাসরি `main`-এ push করুন।
+- **CI চালান ক্যাপ্টান** — worker শুধু DONE report দেন; batch শেষ হলে
+  ক্যাপ্টান একবার CI চালায়।
+- **UI বদলালে ছবি দেখে যাচাই** — `python3 tool/local_screenshots.py --shot <নাম>`
+  (ফ্রি, সেকেন্ডে, কোনো CI নয়)। `see_screen.py` CI চালায় — শুধু ক্যাপ্টান।
 - **agent আগে অনুমতি নেবে** — tag/release, secrets, store metadata, বা যা
   ফিরিয়ে আনা যায় না এমন কিছুর আগে।
 - এই ব্লকটা `install-agent-pack.sh` চালালে নিজে থেকেই update হয়; নিচের

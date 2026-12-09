@@ -11,20 +11,18 @@ This file is not it.
 
 ## Choose your lane before running Git
 
-- **Captain assignment:** attach `Keshab1997/flutter-builder` in Arena Agent
-  Mode. Read the pinned `BRIEF.md` and `task.json` from this repo's GitHub docs
-  and use [Captain Fast Lane](https://github.com/Keshab1997/agent-bootstrap/blob/main/captain/FASTLANE.md).
+- **Assignment:** tasks arrive in chat (no `BRIEF.md` / `task.json` /
+  `arena/*` flow; authoritative prompts live in `Keshab1997/agent-bootstrap`).
   Edit only assigned files. Run `python3 -m pytest tests/ -q`; for an
   `agent-pack/` change, sync the installer and run the parity check below
-  before the tests. Push a verified checkpoint only to the real `arena/*`
-  branch. Then mention `@Keshab1997` in the approved tracking issue, or report
-  `MENTION PENDING` with the commit link in Arena if you cannot comment.
-  No checkout switch, `main` push, PR action, CI dispatch, tag, or release.
-  Shared `.github/workflows/` changes are reserved for the Captain with
-  approval. If this repo is not attached, report `BLOCKED`; don't use a
-  separate clone.
-- **Independent work:** the direct-to-`main` examples below apply only when
-  the human explicitly authorizes it. They are not a fallback for a Captain task.
+  before the tests. Push to `main` with
+  `python3 /home/user/agent-bootstrap/fast.py push flutter-builder -m "…" -- <files>`.
+  No PR action, CI dispatch, tag, or release. Shared `.github/workflows/`
+  changes are reserved for the Captain with Keshab's approval. Report DONE
+  with the sha and the test output; report `BLOCKED` with the failing command.
+- **Pushing:** direct-to-`main` via `fast.py push` is the normal lane for every
+  assigned task (see above); tags, releases and shared workflow changes still
+  need the human's explicit yes.
 
 ## Independent work: the staging loop
 
@@ -92,9 +90,8 @@ run a subset to save seconds.
 4. **Do not clone a consumer app to test a workflow change.** The workflows
    here are libraries; their correctness is exercised by `flutter-smoke-test.yml`
    on a runner, not by a local app.
-5. **Do not push the same change to multiple branches.** A Captain worker
-   checkpoints only its assigned `arena/*` branch. Independent work explicitly
-   authorized for `main` does not need a duplicate branch or draft PR.
+5. **Do not push the same change to multiple branches.** Everything lands on
+   `main` once — no `arena/*` checkpoints, no duplicate branches, no draft PRs.
 
 ---
 
@@ -178,8 +175,9 @@ exactly the hour this file exists to prevent.
 
 - **Small, focused diffs.** One concern per commit; conventional messages
   (`fix(ui): …`, `chore(release): …`, `docs: …`).
-- **Respect the lane above.** Captain workers push only to their `arena/*`
-  branch. Only explicitly authorized independent work pushes straight to `main`.
+- **Push lane:** every task pushes `main` directly via `fast.py push`
+  (staged files only). Batch small changes; CI is dispatched once by the
+  captain.
 - **Respect the existing voice.** Comments explain *why* the code is the way it
   is; keep that. Read the file before changing it.
 - **Secrets never enter git.** `.jks`, `.keystore`, `*.pem`, `key.properties`,
@@ -219,9 +217,9 @@ Claude ইত্যাদি সবই এটা খোঁজে)।
 
 - **এখানে "test করতে করতে ঘণ্টা" লাগার কোনো কারণ নেই** — পুরো test suite
   **৫ সেকেন্ডে** চলে (`python3 -m pytest tests/ -q`), কোনো Flutter SDK ছাড়াই।
-- **Captain-এর কাজ হলে** Arena-তে `flutter-builder` attach করে GitHub brief
-  পড়ুন; worker push করবে শুধু `arena/*` branch-এ। আলাদা অনুমোদিত কাজেই
-  সরাসরি `main`-এ push। **CI ম্যানুয়াল** — push করে অপেক্ষা নয়।
+- **কাজ সরাসরি chat-এ আসে** — brief/`arena/*` নেই; সব কাজ `fast.py push` দিয়ে
+  সরাসরি `main`-এ যায়। **CI ম্যানুয়াল** — push করে অপেক্ষা নয়, worker DONE
+  দিলে ক্যাপ্টান CI চালায়।
 - **tag = release** — `main`-এ push নিরাপদ (consumer-রা `@v1.19.1` pin করে),
   কিন্তু নতুন tag দিলে connected project-এ bump pull request যায়
   (`bump-consumers.yml`)। PR merge না হওয়া পর্যন্ত আগের pin বদলাবে না; tag
