@@ -32,3 +32,6 @@ jobs:
       IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
       # Optional read-only access for private Git-based Dart dependencies.
       AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}
+      # Optional AI Key Hub Connected App token (injected via --dart-define).
+      # Extractable from APK/AAB — scope with a daily quota on the hub.
+      AI_HUB_APP_TOKEN: ${{ secrets.AI_HUB_APP_TOKEN }}

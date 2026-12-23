@@ -386,6 +386,13 @@ on:
       AI_HUB_GIT_READ_TOKEN:
         description: Fine-grained read-only token for private Git-based Dart dependencies
         required: false
+      AI_HUB_APP_TOKEN:
+        description: >-
+          Optional AI Key Hub Connected App token. Injected into APK/AAB
+          builds as --dart-define=AI_HUB_APP_TOKEN=... when set and not already
+          supplied via dart-defines. Values are embedded in the client binary
+          and can be extracted, so scope the token with a daily quota on the hub.
+        required: false
 
 jobs:
   validate-and-build:
@@ -897,6 +904,7 @@ jobs:
         env:
           DART_DEFINES_INPUT: ${{ inputs.dart-defines }}
           BUILD_ENV_INPUT: ${{ inputs.build-env }}
+          AI_HUB_APP_TOKEN: ${{ secrets.AI_HUB_APP_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -932,6 +940,26 @@ jobs:
             printf '%s=%s\n' "$key" "$value" >> "$defines_file"
             define_keys+=("$key")
           done <<< "$DART_DEFINES_INPUT"
+
+          # Optional AI Key Hub Connected App token secret (a caller's `with:`
+          # input cannot reference `secrets.*`). Explicit dart-defines win.
+          if [ -n "${AI_HUB_APP_TOKEN:-}" ]; then
+            if [[ "$AI_HUB_APP_TOKEN" == *$'\n'* || "$AI_HUB_APP_TOKEN" == *$'\r'* ]]; then
+              echo "::error::AI_HUB_APP_TOKEN must be a single-line value."
+              exit 1
+            fi
+            has_ai_token=0
+            for existing in "${define_keys[@]}"; do
+              if [ "$existing" = "AI_HUB_APP_TOKEN" ]; then
+                has_ai_token=1
+                break
+              fi
+            done
+            if [ "$has_ai_token" -eq 0 ]; then
+              printf 'AI_HUB_APP_TOKEN=%s\n' "$AI_HUB_APP_TOKEN" >> "$defines_file"
+              define_keys+=("AI_HUB_APP_TOKEN")
+            fi
+          fi
 
           # Gradle's fallback path (see the AAB step) needs the defines in the
           # form the Flutter tool hands to Gradle: base64 per entry, comma-joined.

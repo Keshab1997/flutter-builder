@@ -265,6 +265,9 @@ on:
       AI_HUB_GIT_READ_TOKEN:
         description: Fine-grained read-only token for private Git-based Dart dependencies
         required: false
+      AI_HUB_APP_TOKEN:
+        description: "Optional AI Key Hub Connected App token; injected as --dart-define=AI_HUB_APP_TOKEN=... (daily-quota-scoped)."
+        required: false
 
 jobs:
   publish:
@@ -328,3 +331,4 @@ jobs:
       GOOGLE_SERVICES_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICES_PLIST_BASE64 }}
       IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
       AI_HUB_GIT_READ_TOKEN: ${{ secrets.AI_HUB_GIT_READ_TOKEN }}
+      AI_HUB_APP_TOKEN: ${{ secrets.AI_HUB_APP_TOKEN }}

@@ -265,6 +265,94 @@ class ImgBbWorkflowSecretTests(unittest.TestCase):
         self.assertIn("if: always() && (inputs.build-apk || inputs.build-aab)", cleanup)
 
 
+class AiHubAppTokenTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parent.parent
+    BUILD = ROOT / ".github" / "workflows" / "flutter-build.yml"
+    PUBLISH = ROOT / ".github" / "workflows" / "publish-release.yml"
+    MANUAL_EXAMPLE = ROOT / "examples" / "project-workflows" / "manual-build.yml"
+
+    def setUp(self) -> None:
+        self.workflow = self.BUILD.read_text(encoding="utf-8")
+
+    @staticmethod
+    def run_block(body: str) -> str:
+        match = re.search(r"^        run: \|\n((?:          .*\n|\n)+)", body, re.M)
+        if match is None:
+            raise AssertionError("step has no run block")
+        return textwrap.dedent(match.group(1))
+
+    def run_dart_defines(
+        self, root: Path, dart_defines: str = "", app_token: str = ""
+    ) -> tuple[subprocess.CompletedProcess[str], str, str]:
+        runner_temp = root / "runner-temp"
+        runner_temp.mkdir(exist_ok=True)
+        gh_out = root / "github-output.txt"
+        gh_env = root / "github-env.txt"
+        gh_sum = root / "github-summary.md"
+        for f in (gh_out, gh_env, gh_sum):
+            f.write_text("", encoding="utf-8")
+        env = dict(os.environ)
+        env.update(
+            RUNNER_TEMP=str(runner_temp),
+            GITHUB_OUTPUT=str(gh_out),
+            GITHUB_ENV=str(gh_env),
+            GITHUB_STEP_SUMMARY=str(gh_sum),
+            DART_DEFINES_INPUT=dart_defines,
+            BUILD_ENV_INPUT="",
+            AI_HUB_APP_TOKEN=app_token,
+        )
+        script = self.run_block(step(self.workflow, "Prepare Dart defines and build environment"))
+        proc = subprocess.run(
+            ["bash", "-c", script], cwd=root, env=env,
+            text=True, capture_output=True, check=False,
+        )
+        defines_text = (runner_temp / "dart-defines.txt").read_text(encoding="utf-8") if (runner_temp / "dart-defines.txt").exists() else ""
+        return proc, defines_text, gh_out.read_text(encoding="utf-8")
+
+    def test_secret_declared_and_forwarded(self) -> None:
+        secret_section = self.workflow.split("    secrets:\n", 1)[1].split("\njobs:\n", 1)[0]
+        self.assertIn("      AI_HUB_APP_TOKEN:", secret_section)
+        publish = self.PUBLISH.read_text(encoding="utf-8")
+        self.assertIn("      AI_HUB_APP_TOKEN:", publish)
+        self.assertIn("AI_HUB_APP_TOKEN: ${{ secrets.AI_HUB_APP_TOKEN }}", publish)
+        manual = self.MANUAL_EXAMPLE.read_text(encoding="utf-8")
+        self.assertIn("AI_HUB_APP_TOKEN: ${{ secrets.AI_HUB_APP_TOKEN }}", manual)
+
+    def test_app_token_appended_without_logging_and_included_in_gradle_output(self) -> None:
+        token = "tg-secret-token-never-print"
+        with tempfile.TemporaryDirectory() as temp:
+            proc, defines_text, gh_out = self.run_dart_defines(Path(temp), "APP_ENV=prod\n", token)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("APP_ENV=prod", defines_text)
+            self.assertIn(f"AI_HUB_APP_TOKEN={token}", defines_text)
+            self.assertIn("AI_HUB_APP_TOKEN", proc.stdout)
+            self.assertNotIn(token, proc.stdout + proc.stderr)
+            self.assertIn("gradle-dart-defines=", gh_out)
+            encoded = gh_out.split("gradle-dart-defines=", 1)[1].strip()
+            import base64
+            decoded_entries = [base64.b64decode(part).decode("utf-8") for part in encoded.split(",") if part]
+            self.assertIn(f"AI_HUB_APP_TOKEN={token}", decoded_entries)
+
+    def test_explicit_dart_define_takes_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proc, defines_text, _ = self.run_dart_defines(
+                Path(temp), "AI_HUB_APP_TOKEN=explicit-val\n", "secret-val"
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(defines_text.count("AI_HUB_APP_TOKEN="), 1)
+            self.assertIn("AI_HUB_APP_TOKEN=explicit-val", defines_text)
+            self.assertNotIn("secret-val", defines_text)
+
+    def test_empty_secret_is_skipped_and_multiline_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proc, defines_text, _ = self.run_dart_defines(Path(temp), "", "")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(defines_text, "")
+            bad, _, _ = self.run_dart_defines(Path(temp), "", "line1\nline2")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("single-line", bad.stdout + bad.stderr)
+
+
 
 if __name__ == "__main__":
     unittest.main()
